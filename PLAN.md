@@ -4,7 +4,7 @@ Each round completes one feature or repair. Future items are planned, not implem
 
 ## Current round
 
-patch-indentation-fix
+neural-patch-synthesizer
 
 ## Roadmap
 
@@ -38,11 +38,13 @@ Tests: `backend/tests/test_fleet.py`
 
 ### neural-patch-synthesizer — Semantic AST Patch Synthesis
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Tree-sitter based AST diffing and multi-language semantic replacement
 - Grammar-constrained syntax generation for complex refactors
+
+Implementation: `backend/app/services/neural_patch_synthesizer/ast_diff.py - enhanced semantic change detection`, `backend/app/services/neural_patch_synthesizer/ast_patcher.py - AST-based patching with semantic awareness`, `backend/app/services/neural_patch_synthesizer/language_registries.py - multi-language parser support`
 
 ### patch-indentation-fix — Multi-line Patch Indentation Normalization
 

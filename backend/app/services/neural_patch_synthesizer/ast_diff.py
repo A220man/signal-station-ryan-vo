@@ -152,6 +152,8 @@ def detect_semantic_changes(
         changes.extend(_compare_class_changes(old_node, new_node))
     elif isinstance(old_node, ast.arg):
         changes.extend(_compare_arg_changes(old_node, new_node))
+    elif isinstance(old_node, ast.Return):
+        changes.extend(_compare_return_changes(old_node, new_node))
     # If type matches but no specific handler, return empty
 
     return changes
@@ -183,16 +185,41 @@ def _compare_name_changes(old: ast.Name, new: ast.Name) -> List["ASTSemanticChan
 
 
 def _compare_op_changes(old, new) -> List["ASTSemanticChange"]:
+    """Compare two operation nodes (BinOp, UnaryOp, BoolOp) and detect semantic changes."""
     changes: List["ASTSemanticChange"] = []
     if type(old) is not type(new):
         changes.append(
             ASTSemanticChange(old, new, "operator_change",
                              f"Operator changed from {type(old).__name__} to {type(new).__name__}")
         )
+    # Compare operands based on operation type
+    if isinstance(old, ast.BinOp):
+        # Compare left operand
+        left_changes = detect_semantic_changes(old.left, new.left)
+        changes.extend(left_changes)
+        # Compare right operand
+        right_changes = detect_semantic_changes(old.right, new.right)
+        changes.extend(right_changes)
+    elif isinstance(old, ast.UnaryOp):
+        # Compare operand
+        operand_changes = detect_semantic_changes(old.operand, new.operand)
+        changes.extend(operand_changes)
+    elif isinstance(old, ast.BoolOp):
+        # Compare values in the values list
+        if len(old.values) != len(new.values):
+            changes.append(
+                ASTSemanticChange(old, new, "operand_count_change",
+                                 f"Boolean operand count changed from {len(old.values)} to {len(new.values)}")
+            )
+        else:
+            for i, (old_val, new_val) in enumerate(zip(old.values, new.values)):
+                val_changes = detect_semantic_changes(old_val, new_val)
+                changes.extend(val_changes)
     return changes
 
 
 def _compare_func_changes(old: ast.FunctionDef, new: ast.FunctionDef) -> List["ASTSemanticChange"]:
+    """Compare two function definitions and detect semantic changes."""
     changes: List["ASTSemanticChange"] = []
     if old.name != new.name:
         changes.append(
@@ -212,6 +239,12 @@ def _compare_func_changes(old: ast.FunctionDef, new: ast.FunctionDef) -> List["A
         changes.append(
             ASTSemanticChange(old, new, "function_returns_removed", "Return type annotation removed")
         )
+    # Compare function bodies if both have bodies
+    if old.body and new.body:
+        # Compare each statement in the body
+        for i, (old_stmt, new_stmt) in enumerate(zip(old.body, new.body)):
+            stmt_changes = detect_semantic_changes(old_stmt, new_stmt)
+            changes.extend(stmt_changes)
     return changes
 
 
@@ -240,6 +273,29 @@ def _compare_arg_changes(old: ast.arg, new: ast.arg) -> List["ASTSemanticChange"
         changes.append(
             ASTSemanticChange(old, new, "parameter_type_removed", "Parameter type annotation removed")
         )
+    return changes
+
+
+def _compare_return_changes(old: ast.Return, new: ast.Return) -> List["ASTSemanticChange"]:
+    """Compare two Return nodes by comparing their returned values."""
+    changes: List["ASTSemanticChange"] = []
+    if old.value is None and new.value is None:
+        # Both return None implicitly
+        return changes
+    if old.value is None:
+        changes.append(
+            ASTSemanticChange(old, new, "return_added",
+                             "Return statement changed from implicit None to explicit return value")
+        )
+    elif new.value is None:
+        changes.append(
+            ASTSemanticChange(old, new, "return_removed",
+                             "Return statement changed from explicit return value to implicit None")
+        )
+    else:
+        # Compare the returned values
+        value_changes = detect_semantic_changes(old.value, new.value)
+        changes.extend(value_changes)
     return changes
 
 

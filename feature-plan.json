@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_feature": "patch-indentation-fix",
+  "current_feature": "neural-patch-synthesizer",
   "features": [
     {
       "id": "session-goal-orchestrator",
@@ -76,12 +76,16 @@
     {
       "id": "neural-patch-synthesizer",
       "title": "Semantic AST Patch Synthesis",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "Tree-sitter based AST diffing and multi-language semantic replacement",
         "Grammar-constrained syntax generation for complex refactors"
       ],
-      "implementation": [],
+      "implementation": [
+        "backend/app/services/neural_patch_synthesizer/ast_diff.py - enhanced semantic change detection",
+        "backend/app/services/neural_patch_synthesizer/ast_patcher.py - AST-based patching with semantic awareness",
+        "backend/app/services/neural_patch_synthesizer/language_registries.py - multi-language parser support"
+      ],
       "tests": []
     },
     {
