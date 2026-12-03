@@ -427,6 +427,26 @@ class ASTPatcher:
 
     def _find_expression(self, tree: ast_mod.AST, target: ast_mod.AST) -> Optional[ast_mod.AST]:
         """Find an expression in the tree matching the target."""
+        # Normalize target: strip Expr or Module<Expr> wrapper to get the inner node
+        # if target is Expr(node), use node; if target is Module(body=[Expr(node)]), use node
+        while True:
+            if isinstance(target, ast_mod.Expr) and len([c for c in ast_mod.iter_child_nodes(target) if isinstance(c, ast_mod.AST)]) == 1:
+                for c in ast_mod.iter_child_nodes(target):
+                    if isinstance(c, ast_mod.AST):
+                        target = c
+                        break
+            elif isinstance(target, ast_mod.Module) and len(target.body) == 1:
+                inner = target.body[0]
+                if isinstance(inner, ast_mod.Expr) and len([c for c in ast_mod.iter_child_nodes(inner) if isinstance(c, ast_mod.AST)]) == 1:
+                    for c in ast_mod.iter_child_nodes(inner):
+                        if isinstance(c, ast_mod.AST):
+                            target = c
+                            break
+                else:
+                    break
+            else:
+                break
+
         target_sig = self._get_node_signature(target)
 
         def walk(node: ast_mod.AST) -> Optional[ast_mod.AST]:
