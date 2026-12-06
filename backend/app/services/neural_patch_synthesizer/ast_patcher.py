@@ -466,6 +466,8 @@ class ASTPatcher:
         self, tree: ast_mod.AST, target: ast_mod.AST, replacement: ast_mod.AST
     ) -> ast_mod.AST:
         """Replace a target expression in the tree with a replacement."""
+        # Unwrap replacement to extract inner node (handle Module/Expr wrappers)
+        replacement = self._unwrap_node(replacement)
         found, parent, field_name = self._find_parent_and_field(tree, target)
 
         if found is None or parent is None:
@@ -500,7 +502,30 @@ class ASTPatcher:
 
         return walk(tree, None, None)
 
-    def _tree_sitter_fallback(
+    
+    @staticmethod
+    def _unwrap_node(node: ast_mod.AST) -> ast_mod.AST:
+        """Unwrap Module/Expr wrapper to get the inner AST node."""
+        while True:
+            if isinstance(node, ast_mod.Module) and len(node.body) == 1:
+                inner = node.body[0]
+                if isinstance(inner, ast_mod.Expr) and len([c for c in ast_mod.iter_child_nodes(inner) if isinstance(c, ast_mod.AST)]) == 1:
+                    for c in ast_mod.iter_child_nodes(inner):
+                        if isinstance(c, ast_mod.AST):
+                            node = c
+                            break
+                else:
+                    break
+            elif isinstance(node, ast_mod.Expr) and len([c for c in ast_mod.iter_child_nodes(node) if isinstance(c, ast_mod.AST)]) == 1:
+                for c in ast_mod.iter_child_nodes(node):
+                    if isinstance(c, ast_mod.AST):
+                        node = c
+                        break
+            else:
+                break
+        return node
+
+def _tree_sitter_fallback(
         self,
         original_code: str,
         target_snippet: str,
