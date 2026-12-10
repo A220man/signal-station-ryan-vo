@@ -144,7 +144,7 @@ def detect_semantic_changes(
         changes.extend(_compare_constant_changes(old_node, new_node))
     elif isinstance(old_node, ast.Name):
         changes.extend(_compare_name_changes(old_node, new_node))
-    elif isinstance(old_node, (ast.BoolOp, ast.BinOp, ast.UnaryOp)):
+    elif isinstance(old_node, (ast.BoolOp, ast.BinOp, ast.UnaryOp, ast.Compare)):
         changes.extend(_compare_op_changes(old_node, new_node))
     elif isinstance(old_node, ast.FunctionDef):
         changes.extend(_compare_func_changes(old_node, new_node))
@@ -215,6 +215,49 @@ def _compare_op_changes(old, new) -> List["ASTSemanticChange"]:
             for i, (old_val, new_val) in enumerate(zip(old.values, new.values)):
                 val_changes = detect_semantic_changes(old_val, new_val)
                 changes.extend(val_changes)
+    elif isinstance(old, ast.Compare):
+        # Compare node: e.g., a > b, a >= b, a == b, a != b, a < b, a <= b
+        if type(old) is not type(new):
+            changes.append(
+                ASTSemanticChange(old, new, "operator_change",
+                                 f"Comparison operator changed from {type(old).__name__} to {type(new).__name__}")
+            )
+        # Compare the left operand
+        left_changes = detect_semantic_changes(old.left, new.left)
+        changes.extend(left_changes)
+        # Compare each comparison operator
+        for i in range(len(old.ops)):
+            if i < len(new.ops):
+                op_changes = detect_semantic_changes(old.ops[i], new.ops[i])
+                changes.extend(op_changes)
+        # Compare each comparator
+        for i in range(len(old.comparators)):
+            if i < len(new.comparators):
+                cmp_changes = detect_semantic_changes(old.comparators[i], new.comparators[i])
+                changes.extend(cmp_changes)
+        # Handle if new has more operators or comparators
+        if len(old.ops) < len(new.ops):
+            for i in range(len(old.ops), len(new.ops)):
+                changes.append(
+                    ASTSemanticChange(None, new.ops[i], "added_operator",
+                                     f"Comparison operator added from {new.ops[i].__class__.__name__}")
+                )
+            for i in range(len(old.comparators), len(new.comparators)):
+                changes.append(
+                    ASTSemanticChange(None, new.comparators[i], "added_comparator",
+                                     f"Comparator added of type {type(new.comparators[i]).__name__}")
+                )
+        elif len(old.ops) > len(new.ops):
+            for i in range(len(new.ops), len(old.ops)):
+                changes.append(
+                    ASTSemanticChange(old.ops[i], None, "removed_operator",
+                                     f"Comparison operator removed of type {type(old.ops[i]).__name__}")
+                )
+            for i in range(len(new.comparators), len(old.comparators)):
+                changes.append(
+                    ASTSemanticChange(old.comparators[i], None, "removed_comparator",
+                                     f"Comparator removed of type {type(old.comparators[i]).__name__}")
+                )
     return changes
 
 
