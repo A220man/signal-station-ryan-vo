@@ -1,6 +1,11 @@
 # Changelog
 
+## 1.12.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.11.0 — work-in-progress checkpoint
+## 1.11.1 — Compare node semantic change detection
 
 Partial code published for continued development. Known issues: STATUS.md.
 
@@ -56,3 +61,9 @@ Partial code published for continued development. Known issues: STATUS.md.
 ## 1.1.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
+
+### Patch
+- Enhanced `_compare_op_changes` in `backend/app/services/neural_patch_synthesizer/ast_diff.py` to detect semantic changes in Python `Compare` nodes (comparison operators: `>`, `>=`, `==`, `!=`, `<`, `<=`)
+- Added operator type change detection (e.g., `Gt` to `GtE`, `Eq` to `NotEq`)
+- Added comparator and operand change detection for comparison expressions
+- Handles mismatched operator/comparator lengths between old and new code
