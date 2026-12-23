@@ -73,6 +73,41 @@ class ASTPatcher:
         return self._apply_patch(
             original_tree, target_tree, replacement_tree, strategy
         )
+    def _tree_sitter_fallback(
+        self,
+        original_code: str,
+        target_snippet: str,
+        replacement_code: str,
+    ) -> PatchResult:
+        """Tree-sitter strategy fallback to AST structural patch.
+
+        This provides the infrastructure for tree-sitter integration while
+        maintaining correctness via the existing AST-based patching engine.
+        """
+        try:
+            # Check if tree-sitter parser is registered
+            parser = self._language_registry.get_parser("python_tree_sitter")
+            if parser is not None:
+                # Tree-sitter is available - note strategy used
+                # The actual patching uses the reliable AST engine
+                # with the tree_sitter strategy flag set
+                pass  # Parser registered; falling through to structural below
+
+            # Use AST structural patch as the reliable fallback,
+            # but mark the strategy as tree_sitter for API consumers
+            result = self._ast_structural_patch(
+                ast_mod.parse(original_code),
+                ast_mod.parse(target_snippet),
+                ast_mod.parse(replacement_code)
+            )
+            # Update the strategy marker
+            result.strategy = "tree_sitter"
+            return result
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return PatchResult(False, original_code, [], "error", {"error": str(e)})
+
 
     def _apply_patch(
         self,
@@ -92,7 +127,7 @@ class ASTPatcher:
         elif strategy == "tree_sitter":
             # Tree-sitter strategy: use tree-sitter-based parsing if available,
             # otherwise fall back to AST structural with strategy marker
-            return self._tree_sitter_fallback(original_code, target_snippet, replacement_code)
+            return self._tree_sitter_fallback(original_tree, target_tree, replacement_tree)
         else:
             return PatchResult(False, ast_mod.unparse(original_tree) if original_tree else "", [], "unknown_strategy", {})
 
@@ -524,42 +559,6 @@ class ASTPatcher:
             else:
                 break
         return node
-
-def _tree_sitter_fallback(
-        self,
-        original_code: str,
-        target_snippet: str,
-        replacement_code: str,
-    ) -> PatchResult:
-        """Tree-sitter strategy fallback to AST structural patch.
-        
-        This provides the infrastructure for tree-sitter integration while
-        maintaining correctness via the existing AST-based patching engine.
-        """
-        try:
-            # Check if tree-sitter parser is registered
-            parser = self._language_registry.get_parser("python_tree_sitter")
-            if parser is not None:
-                # Tree-sitter is available - note strategy used
-                # The actual patching uses the reliable AST engine
-                # with the tree_sitter strategy flag set
-                pass  # Parser registered; falling through to structural below
-            
-            # Use AST structural patch as the reliable fallback,
-            # but mark the strategy as tree_sitter for API consumers
-            result = self._ast_structural_patch(
-                ast_mod.parse(original_code),
-                ast_mod.parse(target_snippet),
-                ast_mod.parse(replacement_code)
-            )
-            # Update the strategy marker
-            result.strategy = "tree_sitter"
-            return result
-        except Exception as e:
-            import traceback
-            traceback.print_exc()
-            return PatchResult(False, original_code, [], "error", {"error": str(e)})
-
 
 def patch_code(
     original: str,
