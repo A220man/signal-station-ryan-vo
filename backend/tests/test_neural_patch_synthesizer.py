@@ -203,3 +203,38 @@ def test_astsemanticchange_properties():
     assert change.old_node == "old"
     assert change.new_node == "new"
     assert change.description == "Function renamed"
+
+def test_generate_python_function():
+    """Test generate_python_function produces valid Python code."""
+    from app.services.neural_patch_synthesizer import generate_python_function
+
+    # Test 1: simple function with args and body
+    result = generate_python_function('my_func', ['a', 'b'], ['return a * b'])
+    assert 'def my_func(a, b):' in result
+    assert 'return a * b' in result
+
+    # Test 2: function with no args
+    result2 = generate_python_function('hello', [], ['return "world"'])
+    assert 'def hello():' in result2
+    assert "return 'world'" in result2
+
+    # Test 3: function with default body (just name and args)
+    result3 = generate_python_function('identity', ['x'])
+    assert 'def identity(x):' in result3
+    assert 'pass' in result3
+
+    # Test 4: function with empty body
+    result4 = generate_python_function('baz', ['x'], [])
+    assert 'def baz(x):' in result4
+    assert 'pass' in result4
+
+    # Test 5: multiple body statements
+    result5 = generate_python_function('add_and_mul', ['x', 'y'], ['result = x + y', 'return result * 2'])
+    assert 'def add_and_mul(x, y):' in result5
+    assert 'result = x + y' in result5
+    assert 'return result * 2' in result5
+
+    # Test 6: verify generated code is valid Python by parsing
+    import ast
+    generated = generate_python_function('validate', ['n'], ['return n > 0'])
+    ast.parse(generated)  # Should not raise
