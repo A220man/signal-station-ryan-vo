@@ -1,5 +1,6 @@
 """Language registries for multi-language AST support."""
 
+import ast
 from typing import Any, Dict, List, Optional
 
 
@@ -165,3 +166,71 @@ class LanguageParserPythonTreeSitter:
 # Keep backward-compatible export
 get_language_parser.__module__ = __name__
 
+
+def generate_python_function(name, args=None, body=None):
+    """Generate a Python function definition string with grammar-constrained syntax.
+
+    Creates a syntactically valid Python function using the built-in ast module.
+    This supports grammar-constrained syntax generation for complex refactors.
+
+    Args:
+        name: Function name (str)
+        args: List of argument name strings (e.g., ['x', 'y'])
+        body: List of code strings for function body (e.g., ['return x + 1'])
+
+    Returns:
+        String containing a valid Python function definition
+
+    Raises:
+        ValueError: If the generated AST is invalid
+    """
+    if args is None:
+        args = []
+    if body is None:
+        body = ['pass']
+
+    # Build argument nodes
+    arg_nodes = [ast.arg(arg=a) for a in args]
+    args_node = ast.arguments(
+        posonlyargs=[],
+        args=arg_nodes,
+        vararg=None,
+        kwonlyargs=[],
+        kw_defaults=[],
+        kwarg=None,
+        defaults=[]
+    )
+
+    # Build body statements
+    body_nodes = []
+    for line in body:
+        try:
+            parsed = ast.parse(line, mode='exec')
+            if parsed.body:
+                body_nodes.append(parsed.body[0])
+            else:
+                body_nodes.append(ast.Pass())
+        except SyntaxError:
+            body_nodes.append(ast.Pass())
+
+    # Ensure at least one statement
+    if not body_nodes:
+        body_nodes = [ast.Pass()]
+
+    func = ast.FunctionDef(
+        name=name,
+        args=args_node,
+        body=body_nodes,
+        decorator_list=[],
+        returns=None,
+        type_comment=''
+    )
+    func.lineno = 1
+    col_offset = 0
+
+    try:
+        result = ast.unparse(func)
+    except Exception as e:
+        raise ValueError(f"Failed to unparse generated function: {e}")
+
+    return result

@@ -7,7 +7,7 @@ of the neural-patch-synthesizer feature for multi-language semantic replacement.
 
 from .ast_diff import ASTDiff, detect_semantic_changes
 from .ast_patcher import ASTPatcher, PatchResult, ASTSemanticChange, patch_code
-from .language_registries import LanguageRegistry
+from .language_registries import LanguageRegistry, generate_python_function
 
 __all__ = [
     "ASTDiff",
@@ -17,4 +17,5 @@ __all__ = [
     "detect_semantic_changes",
     "patch_code",
     "LanguageRegistry",
+    "generate_python_function",
 ]
